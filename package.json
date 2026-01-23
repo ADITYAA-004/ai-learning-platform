@@ -1,0 +1,13 @@
+{
+  "name": "ai-ed-platform-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:backend": "node scripts/start-backend.js",
+    "dev:frontend": "node scripts/start-frontend.js",
+    "dev": "concurrently -k -s first -n backend,frontend -c yellow,cyan \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

@@ -1,0 +1,559 @@
+{
+  "info": {
+    "_postman_id": "ed-tech-backend-verification-production",
+    "name": "Ed-Tech Platform Backend - Production Verification",
+    "description": "Complete API verification collection for Ed-Tech MERN platform - Use this for production testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "studentToken",
+      "value": "your-student-token-here",
+      "type": "string"
+    },
+    {
+      "key": "instructorToken",
+      "value": "your-instructor-token-here",
+      "type": "string"
+    },
+    {
+      "key": "courseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newCourseId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "✅ PUBLIC ENDPOINTS (No Auth Required)",
+      "description": "These endpoints work without authentication",
+      "item": [
+        {
+          "name": "1. Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains status', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('status');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        },
+        {
+          "name": "2. Get All Courses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response has courses array', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', true);",
+                  "  pm.expect(jsonData).to.have.property('courses');",
+                  "  pm.expect(jsonData.courses).to.be.an('array');",
+                  "});",
+                  "// Save first course for other tests",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.courses.length > 0) {",
+                  "  pm.environment.set('courseId', jsonData.courses[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses"]
+            }
+          }
+        },
+        {
+          "name": "3. Get Single Course Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "{{courseId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👨‍🏫 INSTRUCTOR ONLY ENDPOINTS",
+      "description": "Requires JWT token with role='instructor'",
+      "item": [
+        {
+          "name": "1. Create Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Response contains created course with ID', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', true);",
+                  "  pm.expect(jsonData.course).to.have.property('_id');",
+                  "  pm.environment.set('newCourseId', jsonData.course._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Production Verification Course\",\n  \"description\": \"Test course for production verification\",\n  \"price\": 99,\n  \"category\": \"Technology\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses"]
+            }
+          }
+        },
+        {
+          "name": "2. Upload Course Thumbnail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Thumbnail URL is present and valid', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData.course.thumbnail).to.include('/uploads/thumbnails/');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "thumbnail",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select an image file (.jpg, .png)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/{{newCourseId}}/thumbnail",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "{{newCourseId}}", "thumbnail"]
+            }
+          }
+        },
+        {
+          "name": "3. Add Lecture with Video",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Lecture added with video URL', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData.course.lectures.length).to.be.above(0);",
+                  "  var lecture = jsonData.course.lectures[0];",
+                  "  pm.expect(lecture.videoUrl).to.include('/uploads/videos/');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Lecture 1: Introduction",
+                  "type": "text"
+                },
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a video file (.mp4)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/{{newCourseId}}/lectures",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "{{newCourseId}}", "lectures"]
+            }
+          }
+        },
+        {
+          "name": "4. Add Course Resource (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resource added with PDF URL', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData.course.resources.length).to.be.above(0);",
+                  "  var resource = jsonData.course.resources[0];",
+                  "  pm.expect(resource.pdfUrl).to.include('/uploads/pdfs/');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Study Guide - Chapter 1",
+                  "type": "text"
+                },
+                {
+                  "key": "pdf",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a PDF file"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/{{newCourseId}}/resources",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "{{newCourseId}}", "resources"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👨‍🎓 STUDENT ONLY ENDPOINTS",
+      "description": "Requires JWT token with role='student'",
+      "item": [
+        {
+          "name": "1. Enroll in Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Enrollment confirmed', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', true);",
+                  "  pm.expect(jsonData.enrollment).to.have.property('user');",
+                  "  pm.expect(jsonData.enrollment).to.have.property('course');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/{{courseId}}/enroll",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "{{courseId}}", "enroll"]
+            }
+          }
+        },
+        {
+          "name": "2. Get My Enrolled Courses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains enrolled courses array', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', true);",
+                  "  pm.expect(jsonData).to.have.property('courses');",
+                  "  pm.expect(jsonData).to.have.property('count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/enrollment/my-courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "enrollment", "my-courses"]
+            }
+          }
+        },
+        {
+          "name": "3. Get Course Content (Only If Enrolled)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 403', function () {",
+                  "  pm.expect([200, 403]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Course content includes lectures and resources', function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.course).to.have.property('lectures');",
+                  "    pm.expect(jsonData.course).to.have.property('resources');",
+                  "  });",
+                  "} else if (pm.response.code === 403) {",
+                  "  pm.test('Access denied when not enrolled', function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.include('Not enrolled');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/content/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "content", "{{courseId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❌ SECURITY & AUTHORIZATION TESTS",
+      "description": "Negative test cases to verify authorization",
+      "item": [
+        {
+          "name": "Student Cannot Create Course (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('Error message indicates role requirement', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', false);",
+                  "  pm.expect(jsonData.message).to.include('instructor');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized Course\",\n  \"description\": \"Student should not create this\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses"]
+            }
+          }
+        },
+        {
+          "name": "Invalid/Expired Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Error indicates token issue', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData).to.have.property('success', false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt.token.fake",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/enrollment/my-courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "enrollment", "my-courses"]
+            }
+          }
+        },
+        {
+          "name": "Missing Authorization Header (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Error indicates missing token', function () {",
+                  "  var jsonData = pm.response.json();",
+                  "  pm.expect(jsonData.message).to.include('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/enrollment/my-courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "courses", "enrollment", "my-courses"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
